@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Threads Prompter"/>
+<meta name="theme-color" content="#1c1c2e"/>
+<title>Threads Prompter AI</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#1c1c2e;color:#e8e8f0;font-family:'Segoe UI',Inter,sans-serif;font-size:14px;min-height:100vh}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:#7c3aed;border-radius:4px}
+
+/* ── layout ── */
+.app{display:flex;flex-direction:column;height:100vh;max-width:480px;margin:0 auto}
+.header{background:#161625;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;border-bottom:1px solid rgba(255,255,255,0.07)}
+.header-title{font-size:16px;font-weight:800;background:linear-gradient(90deg,#a78bfa,#60a5fa);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header-badge{font-size:10px;background:rgba(124,58,237,0.3);color:#a78bfa;padding:3px 10px;border-radius:10px;border:1px solid rgba(124,58,237,0.4);font-weight:700}
+
+/* ── nav ── */
+.nav{display:flex;background:#111120;border-bottom:1px solid rgba(255,255,255,0.07);flex-shrink:0}
+.nav-btn{flex:1;padding:10px 4px;border:none;background:transparent;color:#555;font-size:11px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;transition:all .15s}
+.nav-btn.active{background:#1c1c2e;color:#a78bfa;font-weight:700;border-bottom-color:#7c3aed}
+
+/* ── body ── */
+.body{overflow-y:auto;flex:1;padding:14px}
+
+/* ── form elements ── */
+.label{font-size:10px;font-weight:700;color:#666;letter-spacing:.9px;margin:0 0 5px;text-transform:uppercase}
+.inp,.sel,.ta{width:100%;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.11);color:#e8e8f0;outline:none;font-size:13px;font-family:inherit}
+.ta{resize:vertical;line-height:1.6}
+.sel{cursor:pointer}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.mb{margin-bottom:12px}
+
+/* ── api box ── */
+.api-box{background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.25);border-radius:10px;padding:12px;margin-bottom:14px}
+.api-head{display:flex;justify-content:space-between;margin-bottom:7px;align-items:center}
+.api-label{font-size:10px;font-weight:700;color:#a78bfa;letter-spacing:.9px;text-transform:uppercase}
+.api-link{font-size:11px;color:#60a5fa;text-decoration:none}
+.api-row{display:flex;gap:8px}
+.eye-btn{padding:0 10px;border-radius:8px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.1);color:#aaa;cursor:pointer;font-size:15px;flex-shrink:0}
+
+/* ── buttons ── */
+.gen-btn{width:100%;padding:13px;background:linear-gradient(90deg,#7c3aed,#2563eb);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-top:6px;letter-spacing:.2px}
+.gen-btn:disabled{background:rgba(124,58,237,0.3);cursor:not-allowed}
+.small-btn{padding:6px 12px;border-radius:7px;font-size:11px;font-weight:600;background:rgba(124,58,237,0.25);border:1px solid rgba(124,58,237,0.4);color:#c4b5fd;cursor:pointer}
+.post-btn{padding:6px 12px;border-radius:7px;font-size:11px;font-weight:600;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.2);color:#fff;cursor:pointer}
+.reset-btn{width:100%;padding:10px;border-radius:8px;background:rgba(255,70,70,0.12);border:1px solid rgba(255,70,70,0.3);color:#ff6b6b;font-size:13px;font-weight:600;cursor:pointer;margin-top:16px}
+
+/* ── thread card ── */
+.card{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:12px;margin-bottom:10px}
+.card-top{display:flex;gap:10px;align-items:flex-start}
+.num{min-width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#2563eb);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0}
+.card-text{margin:0;font-size:13px;line-height:1.75;color:#ddd;flex:1}
+.card-bot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06)}
+.card-btns{display:flex;gap:8px}
+
+/* ── setting row ── */
+.set-row{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid rgba(255,255,255,0.06)}
+.set-info{flex:1;padding-right:14px}
+.set-label{font-size:13px;font-weight:600;color:#ddd;margin:0 0 2px}
+.set-desc{font-size:11px;color:#555;line-height:1.4;margin:0}
+.toggle{width:42px;height:24px;border-radius:12px;cursor:pointer;position:relative;flex-shrink:0;transition:background .2s}
+.toggle-dot{position:absolute;top:4px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s}
+.num-inp{width:76px;padding:7px 8px;border-radius:7px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.11);color:#e8e8f0;outline:none;font-size:12px;text-align:center}
+
+/* ── privacy ── */
+.privacy-card{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:13px;margin-bottom:10px}
+.privacy-head{font-size:13px;font-weight:700;color:#ddd;margin:0 0 5px}
+.privacy-desc{font-size:12px;color:#666;line-height:1.6;margin:0}
+
+/* ── misc ── */
+.error{color:#ff4d4f;font-size:12px;margin:0 0 8px}
+.success{font-size:12px;font-weight:700;color:#34d399;margin:0 0 12px}
+.empty{text-align:center;padding:40px 20px;color:#555}
+.empty-icon{font-size:40px;margin-bottom:12px}
+.section-title{font-size:13px;font-weight:700;color:#a78bfa;margin:0 0 14px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div style="display:flex;align-items:center;gap:8px">
+      <span style="font-size:18px">🧵</span>
+      <span class="header-title">Threads Prompter</span>
+    </div>
+    <span class="header-badge">Gemini AI</span>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn active" data-tab="form" onclick="switchTab('form')">✏️ Form</button>
+    <button class="nav-btn" data-tab="hasil" onclick="switchTab('hasil')">🧵 Hasil</button>
+    <button class="nav-btn" data-tab="settings" onclick="switchTab('settings')">⚙️ Setelan</button>
+    <button class="nav-btn" data-tab="privacy" onclick="switchTab('privacy')">🔒 Privasi</button>
+  </div>
+
+  <div class="body" id="body"></div>
+</div>
+
+<script>
+// ── state ──────────────────────────────────────────────────
+const EMOSI = ["Santai","Edukatif","Inspiratif","Humor","Serius","Hype","Motivasi","Informatif"];
+const GAYA  = ["Strictly Bahasa Tongkrongan","Semi Formal","Formal","Gen Z Banget","Campuran","Storytelling"];
+
+let state = {
+  tab: "form",
+  apiKey: localStorage.getItem("tp_apikey") || "",
+  showKey: false,
+  loading: false,
+  error: "",
+  threads: JSON.parse(localStorage.getItem("tp_threads")||"[]"),
+  copiedIdx: null,
+  form: JSON.parse(localStorage.getItem("tp_form") || JSON.stringify({
+    persona:"bapak-bapak hobby tech, sering berbagi info tentang prompting ai",
+    kataDiri:"gue", kataLawan:"lo", sapaan:"bro",
+    emosi1:"Santai", emosi2:"Edukatif",
+    gaya:"Strictly Bahasa Tongkrongan",
+    jumlah:8, topik:"", cta:""
+  })),
+  cfg: JSON.parse(localStorage.getItem("tp_cfg") || JSON.stringify({
+    autoGemini:true, autoThreads:true,
+    waktuHalaman:1800, waktuComposer:6000
+  }))
+};
+
+function save(){
+  localStorage.setItem("tp_apikey", state.apiKey);
+  localStorage.setItem("tp_form",   JSON.stringify(state.form));
+  localStorage.setItem("tp_cfg",    JSON.stringify(state.cfg));
+  localStorage.setItem("tp_threads",JSON.stringify(state.threads));
+}
+
+// ── tabs ───────────────────────────────────────────────────
+function switchTab(tab){
+  state.tab = tab;
+  document.querySelectorAll(".nav-btn").forEach(b=> b.classList.toggle("active", b.dataset.tab===tab));
+  renderBody();
+}
+
+// ── render ─────────────────────────────────────────────────
+function renderBody(){
+  const body = document.getElementById("body");
+  if(state.tab==="form")     body.innerHTML = formHTML();
+  if(state.tab==="hasil")    body.innerHTML = hasilHTML();
+  if(state.tab==="settings") body.innerHTML = settingsHTML();
+  if(state.tab==="privacy")  body.innerHTML = privacyHTML();
+  bindEvents();
+}
+
+// ── FORM ───────────────────────────────────────────────────
+function formHTML(){
+  const f = state.form;
+  return `
+  <div class="api-box">
+    <div class="api-head">
+      <span class="api-label">🔑 Gemini API Key</span>
+      <a class="api-link" href="https://aistudio.google.com/apikey" target="_blank">Dapet gratis →</a>
+    </div>
+    <div class="api-row">
+      <input id="apiKey" class="inp" type="${state.showKey?'text':'password'}"
+        placeholder="AIzaSy..." value="${esc(state.apiKey)}"
+        style="flex:1;font-family:monospace;font-size:12px"/>
+      <button class="eye-btn" onclick="toggleKey()">${state.showKey?"🙈":"👁️"}</button>
+    </div>
+    <p style="font-size:10px;color:#444;margin-top:6px">Key disimpan di HP lo saja, tidak kemana-mana.</p>
+  </div>
+
+  <p class="label">PERSONA</p>
+  <textarea id="f_persona" class="ta mb" rows="2" placeholder="Contoh: mahasiswa teknik, suka share tips coding">${esc(f.persona)}</textarea>
+
+  <div class="row2">
+    <div><p class="label">KATA DIRI</p><input id="f_kataDiri" class="inp" value="${esc(f.kataDiri)}" placeholder="gue / aku"/></div>
+    <div><p class="label">KATA LAWAN</p><input id="f_kataLawan" class="inp" value="${esc(f.kataLawan)}" placeholder="lo / kamu"/></div>
+  </div>
+  <div class="row2">
+    <div><p class="label">SAPAAN</p><input id="f_sapaan" class="inp" value="${esc(f.sapaan)}" placeholder="bro / guys"/></div>
+    <div><p class="label">JUMLAH THREAD</p><input id="f_jumlah" class="inp" type="number" min="1" max="20" value="${f.jumlah}"/></div>
+  </div>
+  <div class="row2">
+    <div><p class="label">EMOSI 1</p><select id="f_emosi1" class="sel">${EMOSI.map(o=>`<option${f.emosi1===o?" selected":""}>${o}</option>`).join("")}</select></div>
+    <div><p class="label">EMOSI 2</p><select id="f_emosi2" class="sel">${EMOSI.map(o=>`<option${f.emosi2===o?" selected":""}>${o}</option>`).join("")}</select></div>
+  </div>
+
+  <p class="label">GAYA BAHASA</p>
+  <select id="f_gaya" class="sel mb">${GAYA.map(o=>`<option${f.gaya===o?" selected":""}>${o}</option>`).join("")}</select>
+
+  <p class="label">TOPIK / MASALAH / LINK *</p>
+  <textarea id="f_topik" class="ta mb" rows="3"
+    style="border-color:${state.error&&!f.topik?'#ff4d4f':'rgba(255,255,255,0.11)'}"
+    placeholder="Topik atau link YouTube/artikel...">${esc(f.topik)}</textarea>
+
+  <p class="label">CTA / TUJUAN AKHIR</p>
+  <textarea id="f_cta" class="ta mb" rows="2" placeholder="Contoh: follow akun gue, klik link bio...">${esc(f.cta)}</textarea>
+
+  ${state.error?`<p class="error">⚠️ ${state.error}</p>`:""}
+
+  <button class="gen-btn" id="genBtn" onclick="doGenerate()" ${state.loading?"disabled":""}>
+    ${state.loading?"⏳ Gemini lagi generate...":"✨ Generate & Kirim ke Gemini"}
+  </button>`;
+}
+
+// ── HASIL ──────────────────────────────────────────────────
+function hasilHTML(){
+  if(!state.threads.length) return `
+  <div class="empty">
+    <div class="empty-icon">🧵</div>
+    <p>Belum ada thread.<br/>Generate dulu di tab <strong>✏️ Form</strong>!</p>
+  </div>`;
+
+  const cards = state.threads.map((t,i)=>{
+    const n = t.isi.length;
+    const cc = n>260?"#ff4d4f":n>220?"#faad14":"#52c41a";
+    return `
+    <div class="card">
+      <div class="card-top">
+        <div class="num">${t.no}</div>
+        <p class="card-text">${esc(t.isi)}</p>
+      </div>
+      <div class="card-bot">
+        <span style="font-size:11px;color:${cc}">${n}/280</span>
+        <div class="card-btns">
+          <button class="small-btn" onclick="copyThread(${i},'${encodeURIComponent(t.isi)}')">
+            ${state.copiedIdx===i?"✅ Tersalin!":"📋 Copy"}
+          </button>
+          <button class="post-btn" onclick="postThread('${encodeURIComponent(t.isi)}')">🧵 Post</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+
+  return `
+  <p class="success">✅ ${state.threads.length} thread siap dipost!</p>
+  ${cards}
+  <button class="reset-btn" style="background:rgba(124,58,237,0.15);border-color:rgba(124,58,237,0.3);color:#a78bfa" onclick="clearThreads()">🔄 Generate Ulang</button>`;
+}
+
+// ── SETTINGS ───────────────────────────────────────────────
+function settingsHTML(){
+  const c = state.cfg;
+  return `
+  <p class="section-title">⚙️ Pengaturan</p>
+
+  <div class="set-row">
+    <div class="set-info">
+      <p class="set-label">Auto-kirim ke Gemini</p>
+      <p class="set-desc">Jika OFF, prompt diinjeksi tetapi tidak otomatis dikirim.</p>
+    </div>
+    ${toggleHTML("autoGemini", c.autoGemini)}
+  </div>
+
+  <div class="set-row">
+    <div class="set-info">
+      <p class="set-label">Auto-kirim ke Threads</p>
+      <p class="set-desc">Jika OFF, teks disalin dan kamu membuka Threads secara manual.</p>
+    </div>
+    ${toggleHTML("autoThreads", c.autoThreads)}
+  </div>
+
+  <div class="set-row">
+    <div class="set-info">
+      <p class="set-label">Waktu tunggu halaman Threads (ms)</p>
+      <p class="set-desc">Jeda setelah halaman Threads selesai dimuat. (500–10000)</p>
+    </div>
+    <input class="num-inp" type="number" min="500" max="10000" step="100" value="${c.waktuHalaman}"
+      onchange="updateCfg('waktuHalaman',this.value,500,10000)"/>
+  </div>
+
+  <div class="set-row">
+    <div class="set-info">
+      <p class="set-label">Waktu tunggu composer Threads (ms)</p>
+      <p class="set-desc">Batas polling menemukan kolom composer setelah klik 'New post'. (2000–30000)</p>
+    </div>
+    <input class="num-inp" type="number" min="2000" max="30000" step="100" value="${c.waktuComposer}"
+      onchange="updateCfg('waktuComposer',this.value,2000,30000)"/>
+  </div>
+
+  <button class="reset-btn" onclick="resetSettings()">🗑️ Reset semua pengaturan</button>`;
+}
+
+function toggleHTML(key, on){
+  return `<div class="toggle" style="background:${on?"#6d28d9":"#333"}" onclick="toggleCfg('${key}')">
+    <div class="toggle-dot" style="left:${on?22:4}px"></div>
+  </div>`;
+}
+
+// ── PRIVACY ────────────────────────────────────────────────
+function privacyHTML(){
+  return `
+  <p class="section-title">🔒 Privasi</p>
+  <div class="privacy-card">
+    <p class="privacy-head">🔐 API Key</p>
+    <p class="privacy-desc">Hanya tersimpan di HP lo (localStorage) dan langsung dikirim ke Google Gemini API. Tidak disimpan di server manapun.</p>
+  </div>
+  <div class="privacy-card">
+    <p class="privacy-head">📝 Konten Thread</p>
+    <p class="privacy-desc">Dikirim ke Gemini API milik Google sesuai kebijakan privasi Google.</p>
+  </div>
+  <div class="privacy-card">
+    <p class="privacy-head">🚫 Tidak Ada Tracking</p>
+    <p class="privacy-desc">Tidak ada data yang dikumpulkan, dijual, atau dikirim ke pihak ketiga selain Google Gemini.</p>
+  </div>
+  <div class="privacy-card">
+    <p class="privacy-head">⚠️ Keamanan</p>
+    <p class="privacy-desc">Jangan share API Key lo ke siapapun. Hapus key dari app jika tidak dipakai.</p>
+  </div>
+  <a href="https://policies.google.com/privacy" target="_blank" style="font-size:12px;color:#60a5fa;display:block;margin-top:10px">Kebijakan Privasi Google →</a>`;
+}
+
+// ── BIND EVENTS ────────────────────────────────────────────
+function bindEvents(){
+  const bind = (id, field, isNum) => {
+    const el = document.getElementById(id);
+    if(!el) return;
+    el.addEventListener("input", e=>{
+      state.form[field] = isNum ? Math.min(20,Math.max(1,parseInt(e.target.value)||1)) : e.target.value;
+      save();
+    });
+  };
+  const apiEl = document.getElementById("apiKey");
+  if(apiEl) apiEl.addEventListener("input", e=>{ state.apiKey=e.target.value; save(); });
+  bind("f_persona","persona"); bind("f_kataDiri","kataDiri");
+  bind("f_kataLawan","kataLawan"); bind("f_sapaan","sapaan");
+  bind("f_emosi1","emosi1"); bind("f_emosi2","emosi2");
+  bind("f_gaya","gaya"); bind("f_topik","topik"); bind("f_cta","cta");
+  bind("f_jumlah","jumlah",true);
+}
+
+// ── ACTIONS ────────────────────────────────────────────────
+function toggleKey(){
+  state.showKey = !state.showKey;
+  // sync apiKey before re-render
+  const el = document.getElementById("apiKey");
+  if(el) state.apiKey = el.value;
+  renderBody();
+}
+
+function toggleCfg(key){
+  state.cfg[key] = !state.cfg[key];
+  save(); renderBody();
+}
+
+function updateCfg(key, val, min, max){
+  state.cfg[key] = Math.min(max, Math.max(min, parseInt(val)||min));
+  save();
+}
+
+function resetSettings(){
+  state.cfg = {autoGemini:true,autoThreads:true,waktuHalaman:1800,waktuComposer:6000};
+  save(); renderBody();
+}
+
+function clearThreads(){
+  state.threads = [];
+  save();
+  switchTab("form");
+}
+
+function copyThread(idx, encoded){
+  const text = decodeURIComponent(encoded);
+  navigator.clipboard.writeText(text).then(()=>{
+    state.copiedIdx = idx;
+    renderBody();
+    setTimeout(()=>{ state.copiedIdx=null; renderBody(); }, 2000);
+  });
+}
+
+function postThread(encoded){
+  const text = decodeURIComponent(encoded);
+  window.open(`https://www.threads.net/intent/post?text=${encodeURIComponent(text)}`, "_blank");
+}
+
+async function doGenerate(){
+  // sync form values dari DOM sebelum generate
+  ["persona","kataDiri","kataLawan","sapaan","emosi1","emosi2","gaya","topik","cta"].forEach(k=>{
+    const el = document.getElementById("f_"+k);
+    if(el) state.form[k] = el.value;
+  });
+  const jEl = document.getElementById("f_jumlah");
+  if(jEl) state.form.jumlah = Math.min(20,Math.max(1,parseInt(jEl.value)||8));
+  const aEl = document.getElementById("apiKey");
+  if(aEl) state.apiKey = aEl.value;
+  save();
+
+  if(!state.apiKey.trim()){ state.error="API Key Gemini wajib diisi!"; renderBody(); return; }
+  if(!state.form.topik.trim()){ state.error="Topik wajib diisi!"; renderBody(); return; }
+
+  state.error=""; state.loading=true; renderBody();
+
+  const f = state.form;
+  const prompt = `Kamu adalah pembuat konten Threads dengan persona:
+Persona: ${f.persona}
+Kata diri: ${f.kataDiri} | Kata lawan: ${f.kataLawan} | Sapaan: ${f.sapaan}
+Emosi: ${f.emosi1} + ${f.emosi2} | Gaya: ${f.gaya}
+Topik: ${f.topik}
+CTA: ${f.cta||"tidak ada"}
+
+Buat TEPAT ${f.jumlah} thread (maks 280 karakter/thread).
+Thread 1 = hook kuat. Thread terakhir = CTA jika ada.
+PENTING: Balas HANYA JSON murni, tanpa markdown, tanpa backtick, tanpa penjelasan:
+{"threads":[{"no":1,"isi":"isi thread"},{"no":2,"isi":"isi thread"}]}`;
+
+  try{
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${state.apiKey.trim()}`,
+      {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({
+          contents:[{parts:[{text:prompt}]}],
+          generationConfig:{temperature:0.8,maxOutputTokens:2048}
+        })
+      }
+    );
+    const data = await res.json();
+    if(data.error){ state.error="Gemini error: "+data.error.message; state.loading=false; renderBody(); return; }
+    const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const clean = raw.replace(/```json|```/g,"").trim();
+    const parsed = JSON.parse(clean);
+    state.threads = parsed.threads || [];
+    save();
+    state.loading = false;
+    switchTab("hasil");
+  } catch(e){
+    state.error = "Gagal generate: "+e.message;
+    state.loading = false;
+    renderBody();
+  }
+}
+
+// ── UTILS ──────────────────────────────────────────────────
+function esc(str){
+  return String(str||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+// ── INIT ───────────────────────────────────────────────────
+renderBody();
+</script>
+</body>
+</html>
